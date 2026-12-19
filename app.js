@@ -427,7 +427,7 @@ document.getElementById("btn-save").addEventListener("click", () => {
   renderManualArchive();
 });
 
-// ========== 个人选号档案：Lyuan 每日自动预测（data/archive.json） ==========
+// ========== 个人选号档案：LyuanCai 每日自动预测（data/archive.json） ==========
 function ballsHtml(red, blue, actual) {
   const redHtml = red.map((n) => {
     const hit = actual && actual.red.includes(n);
