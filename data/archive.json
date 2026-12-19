@@ -150,7 +150,7 @@
       "note": "数据更新后重新生成（--force）"
     }
   ],
-  "updatedAt": "2026-12-19T13:05:51.276Z",
+  "updatedAt": "2026-12-19T13:36:58.040Z",
   "latestDraw": {
     "expect": "2026145",
     "date": "2026-12-17",
@@ -173,13 +173,14 @@
     "2xc"
   ],
   "method": {
-    "version": "stat-ensemble-v1",
-    "description": "多窗口频率(z分数)+遗漏+近期热度(指数衰减)给红/蓝球打分，共现与区间/奇偶/大小/和值分布约束筛选组合；权重由最近100期 walk-forward 回测平滑选优。开奖为独立随机事件，本预测不承诺命中。",
+    "version": "stat-ensemble-v2",
+    "description": "多窗口频率(z分数)+遗漏+近期热度(指数衰减)+跨彩种同号(大乐透前区/七乐彩基本号衰减出现)给红/蓝球打分，共现与区间/奇偶/大小/和值分布约束筛选组合；权重由最近100期 walk-forward 回测平滑选优，跨彩种权重含正/负/零方案由回测决定。开奖为独立随机事件，本预测不承诺命中。",
     "weights": {
-      "freq": 0.815,
-      "omission": 0.545,
-      "heat": 0.676,
-      "cooccur": 0.397
+      "freq": 0.807,
+      "omission": 0.518,
+      "heat": 0.66,
+      "cooccur": 0.397,
+      "cross": 0.168
     }
   },
   "backtest": {
@@ -193,7 +194,8 @@
           "freq": 1,
           "omission": 0.6,
           "heat": 0.8,
-          "cooccur": 0.5
+          "cooccur": 0.5,
+          "cross": 0
         },
         "periods": 100,
         "redHitsPerBet": 1.095,
@@ -208,7 +210,8 @@
           "freq": 0.8,
           "omission": -0.4,
           "heat": 1.6,
-          "cooccur": 0.5
+          "cooccur": 0.5,
+          "cross": 0
         },
         "periods": 100,
         "redHitsPerBet": 1.165,
@@ -223,7 +226,8 @@
           "freq": -0.6,
           "omission": 1.6,
           "heat": -0.6,
-          "cooccur": 0.3
+          "cooccur": 0.3,
+          "cross": 0
         },
         "periods": 100,
         "redHitsPerBet": 1.04,
@@ -238,7 +242,8 @@
           "freq": 1.6,
           "omission": 0,
           "heat": 0.4,
-          "cooccur": 0
+          "cooccur": 0,
+          "cross": 0
         },
         "periods": 100,
         "redHitsPerBet": 1.115,
@@ -253,7 +258,8 @@
           "freq": 0,
           "omission": 1.8,
           "heat": 0,
-          "cooccur": 0.2
+          "cooccur": 0.2,
+          "cross": 0
         },
         "periods": 100,
         "redHitsPerBet": 1.065,
@@ -268,13 +274,62 @@
           "freq": 0.4,
           "omission": 0.3,
           "heat": 0.3,
-          "cooccur": 0.2
+          "cooccur": 0.2,
+          "cross": 0
         },
         "periods": 100,
         "redHitsPerBet": 1.075,
         "blueHitRate": 0.07,
         "ge4Count": 1,
         "anyBlueRate": 0.14,
+        "avgBestRed": 1.48
+      },
+      {
+        "name": "cross-follow",
+        "weights": {
+          "freq": 1,
+          "omission": 0.6,
+          "heat": 0.8,
+          "cooccur": 0.5,
+          "cross": 0.8
+        },
+        "periods": 100,
+        "redHitsPerBet": 1.18,
+        "blueHitRate": 0.075,
+        "ge4Count": 3,
+        "anyBlueRate": 0.15,
+        "avgBestRed": 1.55
+      },
+      {
+        "name": "cross-avoid",
+        "weights": {
+          "freq": 1,
+          "omission": 0.6,
+          "heat": 0.8,
+          "cooccur": 0.5,
+          "cross": -0.8
+        },
+        "periods": 100,
+        "redHitsPerBet": 1.025,
+        "blueHitRate": 0.065,
+        "ge4Count": 0,
+        "anyBlueRate": 0.13,
+        "avgBestRed": 1.38
+      },
+      {
+        "name": "cross-only",
+        "weights": {
+          "freq": 0,
+          "omission": 0,
+          "heat": 0,
+          "cooccur": 0,
+          "cross": 1.6
+        },
+        "periods": 100,
+        "redHitsPerBet": 1.145,
+        "blueHitRate": 0.095,
+        "ge4Count": 1,
+        "anyBlueRate": 0.19,
         "avgBestRed": 1.48
       }
     ],
@@ -293,10 +348,11 @@
       }
     },
     "chosenWeights": {
-      "freq": 0.815,
-      "omission": 0.545,
-      "heat": 0.676,
-      "cooccur": 0.397
+      "freq": 0.807,
+      "omission": 0.518,
+      "heat": 0.66,
+      "cooccur": 0.397,
+      "cross": 0.168
     },
     "note": "回测为 walk-forward（逐期仅用此前数据）；权重经 softmax 平滑并向默认权重收缩 50% 以抑制过拟合。回测优于随机不代表未来有效，开奖为独立随机事件。"
   },
@@ -312,6 +368,51 @@
       "blueHitRate": 0.063,
       "ge4RedPerBet": 0.0049,
       "anyBlueTwoBets": 0.125
+    }
+  },
+  "crossLottery": {
+    "note": "跨彩种同号假设监控：重叠均值 vs 随机期望；同号特征权重由回测决定，无信号时收缩至接近零。",
+    "stats": {
+      "dlt": {
+        "label": "大乐透前区",
+        "periods": 300,
+        "overlapMean": 0.843,
+        "randomExpected": 0.857
+      },
+      "qlc": {
+        "label": "七乐彩基本号",
+        "periods": 300,
+        "overlapMean": 1.263,
+        "randomExpected": 1.273
+      }
+    },
+    "latest": {
+      "dlt": {
+        "date": "2026-12-19",
+        "nums": [
+          13,
+          16,
+          17,
+          25,
+          29
+        ]
+      },
+      "qlc": {
+        "date": "2026-12-18",
+        "nums": [
+          1,
+          2,
+          4,
+          19,
+          20,
+          23,
+          24
+        ]
+      }
+    },
+    "sources": {
+      "dlt": "huiniao",
+      "qlc": "huiniao"
     }
   }
 }

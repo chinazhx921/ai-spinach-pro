@@ -22,7 +22,8 @@ const CACHE_PATH = join(ROOT, "data", "history-ssq.json");
 const FORCE = process.argv.includes("--force");
 const UA =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36";
-const METHOD_VERSION = "stat-ensemble-v1";
+const METHOD_VERSION = "stat-ensemble-v2";
+const CROSS_CACHE_PATH = join(ROOT, "data", "history-cross.json");
 
 // ---------------- 工具 ----------------
 const pad = (n) => String(n).padStart(2, "0");
@@ -208,15 +209,131 @@ function nextDrawDate(afterDateStr) {
   return "";
 }
 
+
+// ---------------- 跨彩种同号（大乐透前区 + 七乐彩基本号） ----------------
+// liang 的假设：大乐透/七乐彩与双色球同号有借鉴作用。引擎将其作为一个特征，
+// 权重完全由 walk-forward 回测决定（方案含正/负/零三种），无信号时自动收缩至接近零。
+// 2026-12-19 实测近300期：重叠均值与随机期望几乎一致（大乐透0.843 vs 0.857，七乐彩1.263 vs 1.273）。
+const CROSS_TYPES = [
+  { type: "dlt", label: "大乐透前区", take: 5, pool: 35 },
+  { type: "qlc", label: "七乐彩基本号", take: 7, pool: 30 },
+];
+
+async function fetchCrossOne({ type, take, pool }, limit = 300) {
+  // huiniao 主源
+  const json = JSON.parse(await fetchText(`https://api.huiniao.top/interface/home/lotteryHistory?type=${type}&limit=${limit}`));
+  const list = json?.data?.data?.list;
+  if (!Array.isArray(list) || !list.length) throw new Error(`${type} huiniao 无数据`);
+  const rows = [];
+  for (const it of list) {
+    const nums = [it.one, it.two, it.three, it.four, it.five, it.six, it.seven]
+      .map((x) => parseInt(x, 10)).filter(Number.isInteger).slice(0, take);
+    if (nums.length !== take || new Set(nums).size !== take) continue;
+    if (!nums.every((n) => n >= 1 && n <= pool)) continue;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(it.day || "")) continue;
+    rows.push({ expect: String(it.code), date: it.day, nums: nums.sort((a, b) => a - b) });
+  }
+  if (rows.length < 100) throw new Error(`${type} 数据不足 ${rows.length}`);
+  rows.sort((a, b) => a.date.localeCompare(b.date));
+  return rows;
+}
+
+// 抓取跨彩种历史；失败时用本地缓存，再失败则返回空（特征置零，不阻断双色球预测）
+async function fetchCrossHistory() {
+  const out = {};
+  let cached = null;
+  if (existsSync(CROSS_CACHE_PATH)) { try { cached = JSON.parse(readFileSync(CROSS_CACHE_PATH, "utf8")); } catch {} }
+  for (const cfg of CROSS_TYPES) {
+    try {
+      out[cfg.type] = { ...cfg, rows: await fetchCrossOne(cfg), source: "huiniao" };
+    } catch (e) {
+      if (cached?.[cfg.type]?.rows?.length >= 100) {
+        out[cfg.type] = { ...cfg, rows: cached[cfg.type].rows, source: "cache" };
+        console.warn(`跨彩种 ${cfg.label} 抓取失败（${e.message}），使用本地缓存 ${cached[cfg.type].rows.length} 期`);
+      } else {
+        out[cfg.type] = { ...cfg, rows: [], source: "unavailable" };
+        console.warn(`跨彩种 ${cfg.label} 不可用（${e.message}），本次同号特征置零`);
+      }
+    }
+  }
+  const toCache = { updatedAt: new Date().toISOString() };
+  for (const cfg of CROSS_TYPES) toCache[cfg.type] = { rows: out[cfg.type].rows };
+  writeFileSync(CROSS_CACHE_PATH, JSON.stringify(toCache, null, 2));
+  return out;
+}
+
+// 同号特征：目标日期之前的大乐透/七乐彩开奖中，各号码的衰减出现次数相对随机期望的 z 分数
+// 只用 date < beforeDate 的开奖，杜绝未来信息泄漏（回测与实盘同口径）
+function crossFeatures(cross, beforeDate) {
+  const feats = new Array(34).fill(0);
+  if (!cross || !beforeDate) return feats;
+  const target = new Date(beforeDate + "T12:00:00+08:00").getTime();
+  const obs = new Float64Array(34), exp = new Float64Array(34), varr = new Float64Array(34);
+  for (const cfg of CROSS_TYPES) {
+    const rows = cross[cfg.type]?.rows || [];
+    for (const r of rows) {
+      if (r.date >= beforeDate) continue;
+      const daysAgo = (target - new Date(r.date + "T12:00:00+08:00").getTime()) / 86400000;
+      if (daysAgo > 60) continue;
+      const w = Math.exp(-daysAgo / 10); // 10 天半衰量级：最近一两期权重最高
+      for (let n = 1; n <= 33; n++) {
+        const p = n <= cfg.pool ? cfg.take / cfg.pool : 0;
+        exp[n] += w * p;
+        varr[n] += w * w * p * (1 - p);
+        if (r.nums.includes(n)) obs[n] += w;
+      }
+    }
+  }
+  for (let n = 1; n <= 33; n++) {
+    const sd = Math.sqrt(varr[n]) || 1;
+    feats[n] = clamp((obs[n] - exp[n]) / sd, -2, 2);
+  }
+  return feats;
+}
+
+// 最近一期大乐透/七乐彩号码（用于依据文案标注同号参考）
+function latestCrossNums(cross, beforeDate) {
+  const out = {};
+  for (const cfg of CROSS_TYPES) {
+    const rows = (cross?.[cfg.type]?.rows || []).filter((r) => r.date < beforeDate);
+    const last = rows[rows.length - 1];
+    out[cfg.type] = last ? { date: last.date, nums: last.nums } : null;
+  }
+  return out;
+}
+
+// 跨彩种重叠实测统计（写入档案，长期监控该假设）
+function crossOverlapStats(cross, ssqRows) {
+  const stats = {};
+  for (const cfg of CROSS_TYPES) {
+    const rows = cross?.[cfg.type]?.rows || [];
+    if (!rows.length) { stats[cfg.type] = null; continue; }
+    let sum = 0, n = 0;
+    for (const r of ssqRows) {
+      const prev = rows.filter((x) => x.date < r.date).pop();
+      if (!prev) continue;
+      sum += prev.nums.filter((x) => r.red.includes(x)).length;
+      n++;
+    }
+    const expected = Math.min(33, cfg.pool) * (6 / 33) * (cfg.take / cfg.pool);
+    stats[cfg.type] = { label: cfg.label, periods: n, overlapMean: n ? +(sum / n).toFixed(3) : null, randomExpected: +expected.toFixed(3) };
+  }
+  return stats;
+}
+
 // ---------------- 特征与打分 ----------------
-// 权重方案：freq=多窗口频率, omission=遗漏, heat=近期热度(指数衰减), cooccur=共现
+// 权重方案：freq=多窗口频率, omission=遗漏, heat=近期热度(指数衰减), cooccur=共现, cross=跨彩种同号(大乐透/七乐彩)
 const SCHEMES = [
-  { name: "balanced",    w: { freq: 1.0, omission: 0.6, heat: 0.8, cooccur: 0.5 } },
-  { name: "hot-trend",   w: { freq: 0.8, omission: -0.4, heat: 1.6, cooccur: 0.5 } },
-  { name: "cold-rebound",w: { freq: -0.6, omission: 1.6, heat: -0.6, cooccur: 0.3 } },
-  { name: "freq-only",   w: { freq: 1.6, omission: 0.0, heat: 0.4, cooccur: 0.0 } },
-  { name: "omission-only",w:{ freq: 0.0, omission: 1.8, heat: 0.0, cooccur: 0.2 } },
-  { name: "mild",        w: { freq: 0.4, omission: 0.3, heat: 0.3, cooccur: 0.2 } },
+  { name: "balanced",    w: { freq: 1.0, omission: 0.6, heat: 0.8, cooccur: 0.5, cross: 0.0 } },
+  { name: "hot-trend",   w: { freq: 0.8, omission: -0.4, heat: 1.6, cooccur: 0.5, cross: 0.0 } },
+  { name: "cold-rebound",w: { freq: -0.6, omission: 1.6, heat: -0.6, cooccur: 0.3, cross: 0.0 } },
+  { name: "freq-only",   w: { freq: 1.6, omission: 0.0, heat: 0.4, cooccur: 0.0, cross: 0.0 } },
+  { name: "omission-only",w:{ freq: 0.0, omission: 1.8, heat: 0.0, cooccur: 0.2, cross: 0.0 } },
+  { name: "mild",        w: { freq: 0.4, omission: 0.3, heat: 0.3, cooccur: 0.2, cross: 0.0 } },
+  // 跨彩种同号：正权重=跟同号，负权重=避同号，零=不用；由回测决定方向与大小
+  { name: "cross-follow", w: { freq: 1.0, omission: 0.6, heat: 0.8, cooccur: 0.5, cross: 0.8 } },
+  { name: "cross-avoid",  w: { freq: 1.0, omission: 0.6, heat: 0.8, cooccur: 0.5, cross: -0.8 } },
+  { name: "cross-only",   w: { freq: 0.0, omission: 0.0, heat: 0.0, cooccur: 0.0, cross: 1.6 } },
 ];
 const DEFAULT_W = SCHEMES[0].w;
 
@@ -272,7 +389,7 @@ function cooccurMatrix(history) {
 function scoreNumbers(feats, w) {
   return feats.map((f) => ({
     ...f,
-    score: w.freq * f.freq + w.omission * f.omissionScore + w.heat * f.heat,
+    score: w.freq * f.freq + w.omission * f.omissionScore + w.heat * f.heat + (w.cross || 0) * (f.cross || 0),
   }));
 }
 
@@ -305,9 +422,11 @@ function comboScore(red, scoreByNum, co, w) {
 }
 
 // 加权无放回抽样生成候选组合，取最优；第二注要求与第一注重叠 <=3
-function generateBets(history, w, seedStr, candidates = 20000) {
+function generateBets(history, w, seedStr, candidates = 20000, crossFeat = null, crossLatest = null) {
   const rng = seededRng(seedStr);
-  const redFeats = scoreNumbers(numberFeatures(history, (d) => d.red, 33, 6), w);
+  const redRaw = numberFeatures(history, (d) => d.red, 33, 6);
+  if (crossFeat) redRaw.forEach((f) => (f.cross = crossFeat[f.num] || 0));
+  const redFeats = scoreNumbers(redRaw, w);
   const blueFeats = scoreNumbers(numberFeatures(history, (d) => d.blue, 16, 1), w);
   const scoreByNum = [];
   redFeats.forEach((f) => (scoreByNum[f.num] = f.score));
@@ -354,6 +473,16 @@ function generateBets(history, w, seedStr, candidates = 20000) {
     const zones = [0, 0, 0];
     red.forEach((n) => zones[n <= 11 ? 0 : n <= 22 ? 1 : 2]++);
     parts.push(`区间 ${zones.join("-")}，和值 ${red.reduce((a, b) => a + b, 0)}，奇偶 ${red.filter((n) => n % 2).length}:${6 - red.filter((n) => n % 2).length}`);
+    if (crossLatest) {
+      const tags = [];
+      for (const cfg of CROSS_TYPES) {
+        const last = crossLatest[cfg.type];
+        if (!last) continue;
+        const same = red.filter((n) => last.nums.includes(n));
+        if (same.length) tags.push(`${cfg.label}同号 ${same.map(pad).join("/")}`);
+      }
+      if (tags.length) parts.push(tags.join("，"));
+    }
     const bf = blueFeats[blue - 1];
     parts.push(`蓝 ${pad(blue)}（近50期出现 ${bf.recent50} 次，当前遗漏 ${bf.omission} 期）`);
     return parts.join("；");
@@ -364,7 +493,7 @@ function generateBets(history, w, seedStr, candidates = 20000) {
       { red: first.red, blue: [blue1], basis: basis(first.red, blue1) },
       { red: second.red, blue: [blue2], basis: basis(second.red, blue2) },
     ],
-    redTop: [...redFeats].sort((a, b) => b.score - a.score).slice(0, 10).map((f) => ({ num: f.num, score: +f.score.toFixed(2), recent20: f.recent20, omission: f.omission })),
+    redTop: [...redFeats].sort((a, b) => b.score - a.score).slice(0, 10).map((f) => ({ num: f.num, score: +f.score.toFixed(2), recent20: f.recent20, omission: f.omission, cross: +(f.cross || 0).toFixed(2) })),
     blueTop: bluesRanked.slice(0, 6).map((f) => ({ num: f.num, score: +f.score.toFixed(2), recent50: f.recent50, omission: f.omission })),
   };
 }
@@ -385,7 +514,7 @@ function evaluateBets(bets, actual) {
   }));
 }
 
-function backtest(history, periods = 100) {
+function backtest(history, periods = 100, cross = null) {
   const start = Math.max(60, history.length - periods);
   const results = SCHEMES.map((s) => ({
     name: s.name, weights: s.w, periods: 0, bets: 0,
@@ -398,8 +527,9 @@ function backtest(history, periods = 100) {
   for (let i = start; i < history.length; i++) {
     const hist = history.slice(0, i);
     const actual = history[i];
+    const crossFeat = cross ? crossFeatures(cross, actual.date) : null;
     SCHEMES.forEach((s, si) => {
-      const { bets } = generateBets(hist, s.w, `bt-${s.name}-${actual.expect}`, 2500);
+      const { bets } = generateBets(hist, s.w, `bt-${s.name}-${actual.expect}`, 2500, crossFeat);
       const hits = evaluateBets(bets, actual);
       const r = results[si];
       r.periods++; r.bets += 2;
@@ -450,7 +580,7 @@ function backtest(history, periods = 100) {
   const maxM = Math.max(...metric);
   const soft = metric.map((m) => Math.exp((m - maxM) / 2)); // 温度 2，分布更平
   const softSum = soft.reduce((a, b) => a + b, 0);
-  const blended = { freq: 0, omission: 0, heat: 0, cooccur: 0 };
+  const blended = { freq: 0, omission: 0, heat: 0, cooccur: 0, cross: 0 };
   SCHEMES.forEach((s, i) => {
     for (const k of Object.keys(blended)) blended[k] += (soft[i] / softSum) * s.w[k];
   });
@@ -524,8 +654,16 @@ async function main() {
     }
   }
 
+  // 1.5) 跨彩种同号数据（大乐透前区 + 七乐彩基本号）
+  const cross = await fetchCrossHistory();
+  const crossStats = crossOverlapStats(cross, rows);
+  for (const cfg of CROSS_TYPES) {
+    const st = crossStats[cfg.type];
+    if (st) console.log(`跨彩种 ${st.label}: ${cross[cfg.type].rows.length} 期（${cross[cfg.type].source}），与双色球重叠均值 ${st.overlapMean}（随机期望 ${st.randomExpected}，${st.periods} 期）`);
+  }
+
   // 2) 回测并平滑选权重（每次运行都做，权重随新数据微调）
-  const bt = backtest(rows, 100);
+  const bt = backtest(rows, 100, cross);
   console.log(`回测 ${bt.periods} 期（${bt.fromExpect}-${bt.toExpect}）：`);
   for (const s of bt.schemes) console.log(`  ${s.name}: 红命中/注 ${s.redHitsPerBet}，蓝命中率 ${s.blueHitRate}，≥4红 ${s.ge4Count} 次，任一蓝中 ${(s.anyBlueRate * 100).toFixed(0)}%`);
   console.log(`  随机基线(模拟): 红命中/注 ${bt.randomBaseline.simulated.redHitsPerBet}，蓝命中率 ${bt.randomBaseline.simulated.blueHitRate}，≥4红率 ${bt.randomBaseline.simulated.ge4Rate}`);
@@ -537,7 +675,7 @@ async function main() {
   if (existing && !FORCE) {
     console.log(`目标期 ${nextExpect} 已有预测（${existing.generatedAt} 生成），幂等跳过。--force 可重新生成。`);
   } else {
-    const { bets, redTop, blueTop } = generateBets(rows, bt.chosenWeights, `${METHOD_VERSION}-${nextExpect}`, 30000);
+    const { bets, redTop, blueTop } = generateBets(rows, bt.chosenWeights, `${METHOD_VERSION}-${nextExpect}`, 30000, crossFeatures(cross, nextDate), latestCrossNums(cross, nextDate));
     prediction = {
       targetExpect: nextExpect,
       targetDate: nextDate,
@@ -566,10 +704,16 @@ async function main() {
   archive.sources = sources;
   archive.method = {
     version: METHOD_VERSION,
-    description: "多窗口频率(z分数)+遗漏+近期热度(指数衰减)给红/蓝球打分，共现与区间/奇偶/大小/和值分布约束筛选组合；权重由最近100期 walk-forward 回测平滑选优。开奖为独立随机事件，本预测不承诺命中。",
+    description: "多窗口频率(z分数)+遗漏+近期热度(指数衰减)+跨彩种同号(大乐透前区/七乐彩基本号衰减出现)给红/蓝球打分，共现与区间/奇偶/大小/和值分布约束筛选组合；权重由最近100期 walk-forward 回测平滑选优，跨彩种权重含正/负/零方案由回测决定。开奖为独立随机事件，本预测不承诺命中。",
     weights: bt.chosenWeights,
   };
   archive.backtest = bt;
+  archive.crossLottery = {
+    note: "跨彩种同号假设监控：重叠均值 vs 随机期望；同号特征权重由回测决定，无信号时收缩至接近零。",
+    stats: crossStats,
+    latest: latestCrossNums(cross, nextDate),
+    sources: Object.fromEntries(CROSS_TYPES.map((c) => [c.type, cross[c.type].source])),
+  };
   archive.predictions.sort((a, b) => issueNum(b.targetExpect) - issueNum(a.targetExpect));
   archive.stats = computeStats(archive.predictions);
   writeFileSync(ARCHIVE_PATH, JSON.stringify(archive, null, 2));
