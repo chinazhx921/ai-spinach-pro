@@ -265,3 +265,29 @@ ul#archive-list li {
   border-left: 3px solid transparent; transition: all 0.2s;
 }
 ul#archive-list li:hover { background: rgba(255,255,255,0.38); border-left-color: var(--primary-deep); }
+
+/* 个人选号档案：自动预测 + 手动保存 */
+.archive-subtitle { color: #14532d; margin: 18px 0 10px; font-size: 1.05rem; }
+.archive-stats { color: #1d4d33; line-height: 1.7; margin-bottom: 12px; font-size: 0.95rem; }
+.archive-note { color: #47685a; font-size: 0.85rem; margin: 10px 0 4px; }
+.archive-meta { font-size: 0.85rem; color: #47685a; }
+.archive-empty { color: #47685a; justify-content: center !important; }
+.archive-del { border: none; background: transparent; color: #8a4b3a; cursor: pointer; font-size: 0.95rem; padding: 2px 6px; }
+ul#auto-archive-list { list-style: none; padding: 0; margin: 0; max-height: 520px; overflow-y: auto; }
+ul#auto-archive-list li.auto-archive-item {
+  display: block; background: rgba(255,255,255,0.22); padding: 14px 18px; border-radius: 8px;
+  margin-bottom: 10px; border-left: 3px solid #b9c9a8;
+}
+ul#auto-archive-list li.auto-archive-item.pending { border-left-color: #d4a017; background: rgba(255,248,220,0.35); }
+.auto-head { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px; color: #14532d; margin-bottom: 8px; }
+.auto-bet { margin: 6px 0; font-family: monospace; }
+.auto-basis { font-size: 0.82rem; color: #47685a; margin-top: 3px; font-family: inherit; }
+.hit-label { color: #0e7a3d; font-weight: bold; font-size: 0.9rem; }
+.mini-ball {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 30px; height: 30px; border-radius: 50%; color: #fff; font-weight: 700;
+  font-size: 0.9rem; margin-right: 5px; vertical-align: middle;
+}
+.mini-ball.red { background: radial-gradient(circle at 35% 35%, #ff5252 0%, #b71c1c 80%); }
+.mini-ball.blue { background: radial-gradient(circle at 35% 35%, #448aff 0%, #0d47a1 80%); margin-left: 6px; }
+.mini-ball.hit { outline: 3px solid #ffd54f; outline-offset: 1px; }

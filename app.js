@@ -377,30 +377,110 @@ document.getElementById("btn-predict").addEventListener("click", async () => {
   }, 1600);
 });
 
-// ========== 保存档案 ==========
+// ========== 个人选号档案：手动保存（localStorage 持久化） ==========
+const MANUAL_KEY = "ai-spinach-manual-archive-v1";
+const pad2 = (n) => n.toString().padStart(2, "0");
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+function loadManualArchive() {
+  try { return JSON.parse(localStorage.getItem(MANUAL_KEY)) || []; } catch { return []; }
+}
+
+function renderManualArchive() {
+  const list = document.getElementById("archive-list");
+  const items = loadManualArchive();
+  list.innerHTML = items.length ? "" : '<li class="archive-empty">暂无手动保存的号码，生成预测后点「保存至个人档案」即可存到本机。</li>';
+  items.forEach((it, idx) => {
+    const li = document.createElement("li");
+    const is3D = it.type === "fc3d";
+    const reds = it.red.map((n) => (is3D ? n : pad2(n))).join(" ");
+    const blues = it.blue?.length
+      ? ` | <span style="color:#448aff;font-weight:bold">${it.blue.map(pad2).join(" ")}</span>` : "";
+    const redColor = is3D ? "#0e7a3d" : "#c62828";
+    li.innerHTML = `
+      <span style="font-size:1.1rem;font-family:monospace;">
+        <span style="color:${redColor};font-weight:bold">[${esc(LOTTERY_CONFIG[it.type]?.name || it.type)}] ${reds}</span>${blues}
+      </span>
+      <span class="archive-meta">${esc(it.savedAt)} <button class="archive-del" data-idx="${idx}" title="删除">✕</button></span>`;
+    list.appendChild(li);
+  });
+  list.querySelectorAll(".archive-del").forEach((btn) =>
+    btn.addEventListener("click", () => {
+      const items2 = loadManualArchive();
+      items2.splice(parseInt(btn.dataset.idx, 10), 1);
+      localStorage.setItem(MANUAL_KEY, JSON.stringify(items2));
+      renderManualArchive();
+    })
+  );
+}
+
 document.getElementById("btn-save").addEventListener("click", () => {
   if (!latestPrediction) return;
-  const archiveList = document.getElementById("archive-list");
-  const li = document.createElement("li");
-  const dateStr = new Date().toLocaleString();
-  const is3D = latestPrediction.type === "fc3d";
-  const reds = latestPrediction.red
-    .map((n) => (is3D ? n : n.toString().padStart(2, "0")))
-    .join(" ");
-  const blues =
-    latestPrediction.blue.length > 0
-      ? ' | <span style="color:#448aff;font-weight:bold">' +
-        latestPrediction.blue.map((n) => n.toString().padStart(2, "0")).join(" ") +
-        "</span>"
-      : "";
-  const cName = LOTTERY_CONFIG[latestPrediction.type].name;
-  const redColor = is3D ? "#0e7a3d" : "#c62828";
-
-  li.innerHTML = `
-    <span style="font-size:1.1rem;font-family:monospace;">
-      <span style="color:${redColor};font-weight:bold">[${cName}] ${reds}</span>${blues}
-    </span>
-    <span style="font-size:0.85rem;color:#47685a;">${dateStr}</span>
-  `;
-  archiveList.prepend(li);
+  const items = loadManualArchive();
+  items.unshift({
+    type: latestPrediction.type,
+    red: latestPrediction.red,
+    blue: latestPrediction.blue,
+    savedAt: new Date().toLocaleString(),
+  });
+  localStorage.setItem(MANUAL_KEY, JSON.stringify(items.slice(0, 200)));
+  renderManualArchive();
 });
+
+// ========== 个人选号档案：Lyuan 每日自动预测（data/archive.json） ==========
+function ballsHtml(red, blue, actual) {
+  const redHtml = red.map((n) => {
+    const hit = actual && actual.red.includes(n);
+    return `<span class="mini-ball red${hit ? " hit" : ""}">${pad2(n)}</span>`;
+  }).join("");
+  const blueHtml = (blue || []).map((n) => {
+    const hit = actual && actual.blue.includes(n);
+    return `<span class="mini-ball blue${hit ? " hit" : ""}">${pad2(n)}</span>`;
+  }).join("");
+  return redHtml + blueHtml;
+}
+
+async function renderAutoArchive() {
+  const statsEl = document.getElementById("auto-archive-stats");
+  const listEl = document.getElementById("auto-archive-list");
+  try {
+    const res = await fetch("data/archive.json", { cache: "no-cache" });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const arc = await res.json();
+    const s = arc.stats || {};
+    const bt = arc.backtest || {};
+    statsEl.innerHTML =
+      `最新已开奖：第 ${esc(arc.latestDraw?.expect)} 期（${esc(arc.latestDraw?.date)}）` +
+      ` 红 ${arc.latestDraw?.red.map(pad2).join(" ")} 蓝 ${arc.latestDraw?.blue.map(pad2).join(" ")}` +
+      `<br>累计已开奖预测 ${s.drawnPeriods ?? 0} 期` +
+      (s.drawnPeriods
+        ? `，平均每注命中红球 ${s.avgRedHitsPerBet}（随机期望 ${s.randomExpect?.redHitsPerBet}），` +
+          `≥4 红 ${s.ge4RedCount} 次，蓝球命中率 ${Math.round((s.blueHitRate || 0) * 100)}%（随机期望 6%）`
+        : "，开奖后将在此如实记录命中情况") +
+      (bt.periods ? `<br>方法回测：最近 ${bt.periods} 期 walk-forward，随机基线红命中/注 ${bt.randomBaseline?.simulated?.redHitsPerBet}` : "");
+    const preds = arc.predictions || [];
+    listEl.innerHTML = preds.length ? "" : '<li class="archive-empty">暂无自动预测记录。</li>';
+    preds.forEach((p) => {
+      const li = document.createElement("li");
+      li.className = "auto-archive-item" + (p.status === "pending" ? " pending" : "");
+      const betsHtml = p.bets.map((b, i) => {
+        const hit = p.hits?.[i];
+        return `<div class="auto-bet">注${i + 1} ${ballsHtml(b.red, b.blue, p.actual)}` +
+          (hit ? ` <span class="hit-label">命中 ${hit.red} 红 ${hit.blue} 蓝</span>` : "") +
+          `<div class="auto-basis">${esc(b.basis || "")}</div></div>`;
+      }).join("");
+      li.innerHTML =
+        `<div class="auto-head"><strong>第 ${esc(p.targetExpect)} 期</strong>` +
+        `<span>${p.status === "pending" ? `⏳ 待开奖（预计 ${esc(p.targetDate || "")}）` : `已开奖 ${esc(p.actual?.date || "")}：红 ${p.actual?.red.map(pad2).join(" ")} 蓝 ${p.actual?.blue.map(pad2).join(" ")}`}</span></div>` +
+        betsHtml +
+        `<div class="archive-meta">基于第 ${esc(p.basedOnExpect)} 期数据 · 生成于 ${esc((p.generatedAt || "").slice(0, 10))}${p.note ? " · " + esc(p.note) : ""}</div>`;
+      listEl.appendChild(li);
+    });
+  } catch (e) {
+    statsEl.textContent = "自动预测档案暂时读不到（data/archive.json 未部署或网络异常）。";
+    listEl.innerHTML = "";
+  }
+}
+
+renderManualArchive();
+renderAutoArchive();

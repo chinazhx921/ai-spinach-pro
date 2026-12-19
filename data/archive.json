@@ -1,0 +1,317 @@
+{
+  "version": 1,
+  "lottery": "ssq",
+  "predictions": [
+    {
+      "targetExpect": "2026146",
+      "targetDate": "2026-12-20",
+      "generatedAt": "2026-12-19T13:05:41.072Z",
+      "basedOnExpect": "2026145",
+      "method": "stat-ensemble-v1",
+      "weights": {
+        "freq": 0.815,
+        "omission": 0.545,
+        "heat": 0.676,
+        "cooccur": 0.397
+      },
+      "bets": [
+        {
+          "red": [
+            5,
+            9,
+            10,
+            21,
+            22,
+            30
+          ],
+          "blue": [
+            8
+          ],
+          "basis": "热号 09/10/21/30；区间 3-2-1，和值 97，奇偶 3:3；蓝 08（近50期出现 5 次，当前遗漏 1 期）"
+        },
+        {
+          "red": [
+            2,
+            10,
+            15,
+            21,
+            27,
+            30
+          ],
+          "blue": [
+            2
+          ],
+          "basis": "热号 10/21/30；区间 2-2-2，和值 105，奇偶 3:3；蓝 02（近50期出现 5 次，当前遗漏 5 期）"
+        }
+      ],
+      "redTop": [
+        {
+          "num": 10,
+          "score": 2.26,
+          "recent20": 10,
+          "omission": 0
+        },
+        {
+          "num": 30,
+          "score": 1.81,
+          "recent20": 6,
+          "omission": 1
+        },
+        {
+          "num": 22,
+          "score": 0.75,
+          "recent20": 5,
+          "omission": 0
+        },
+        {
+          "num": 32,
+          "score": 0.52,
+          "recent20": 7,
+          "omission": 0
+        },
+        {
+          "num": 2,
+          "score": 0.48,
+          "recent20": 5,
+          "omission": 6
+        },
+        {
+          "num": 21,
+          "score": 0.44,
+          "recent20": 6,
+          "omission": 2
+        },
+        {
+          "num": 27,
+          "score": 0.3,
+          "recent20": 5,
+          "omission": 1
+        },
+        {
+          "num": 26,
+          "score": 0.25,
+          "recent20": 3,
+          "omission": 10
+        },
+        {
+          "num": 16,
+          "score": 0.23,
+          "recent20": 4,
+          "omission": 6
+        },
+        {
+          "num": 9,
+          "score": 0.08,
+          "recent20": 6,
+          "omission": 0
+        }
+      ],
+      "blueTop": [
+        {
+          "num": 8,
+          "score": 1.16,
+          "recent50": 5,
+          "omission": 1
+        },
+        {
+          "num": 12,
+          "score": 0.94,
+          "recent50": 6,
+          "omission": 8
+        },
+        {
+          "num": 11,
+          "score": 0.7,
+          "recent50": 5,
+          "omission": 13
+        },
+        {
+          "num": 2,
+          "score": 0.38,
+          "recent50": 5,
+          "omission": 5
+        },
+        {
+          "num": 4,
+          "score": 0.25,
+          "recent50": 5,
+          "omission": 26
+        },
+        {
+          "num": 5,
+          "score": 0.16,
+          "recent50": 3,
+          "omission": 9
+        }
+      ],
+      "status": "pending",
+      "actual": null,
+      "hits": null,
+      "note": "数据更新后重新生成（--force）"
+    }
+  ],
+  "updatedAt": "2026-12-19T13:05:51.276Z",
+  "latestDraw": {
+    "expect": "2026145",
+    "date": "2026-12-17",
+    "red": [
+      4,
+      9,
+      10,
+      14,
+      22,
+      32
+    ],
+    "blue": [
+      10
+    ]
+  },
+  "nextExpect": "2026146",
+  "nextDate": "2026-12-20",
+  "sources": [
+    "huiniao",
+    "2xc"
+  ],
+  "method": {
+    "version": "stat-ensemble-v1",
+    "description": "多窗口频率(z分数)+遗漏+近期热度(指数衰减)给红/蓝球打分，共现与区间/奇偶/大小/和值分布约束筛选组合；权重由最近100期 walk-forward 回测平滑选优。开奖为独立随机事件，本预测不承诺命中。",
+    "weights": {
+      "freq": 0.815,
+      "omission": 0.545,
+      "heat": 0.676,
+      "cooccur": 0.397
+    }
+  },
+  "backtest": {
+    "periods": 100,
+    "fromExpect": "2026046",
+    "toExpect": "2026145",
+    "schemes": [
+      {
+        "name": "balanced",
+        "weights": {
+          "freq": 1,
+          "omission": 0.6,
+          "heat": 0.8,
+          "cooccur": 0.5
+        },
+        "periods": 100,
+        "redHitsPerBet": 1.095,
+        "blueHitRate": 0.055,
+        "ge4Count": 3,
+        "anyBlueRate": 0.11,
+        "avgBestRed": 1.44
+      },
+      {
+        "name": "hot-trend",
+        "weights": {
+          "freq": 0.8,
+          "omission": -0.4,
+          "heat": 1.6,
+          "cooccur": 0.5
+        },
+        "periods": 100,
+        "redHitsPerBet": 1.165,
+        "blueHitRate": 0.07,
+        "ge4Count": 0,
+        "anyBlueRate": 0.14,
+        "avgBestRed": 1.5
+      },
+      {
+        "name": "cold-rebound",
+        "weights": {
+          "freq": -0.6,
+          "omission": 1.6,
+          "heat": -0.6,
+          "cooccur": 0.3
+        },
+        "periods": 100,
+        "redHitsPerBet": 1.04,
+        "blueHitRate": 0.07,
+        "ge4Count": 2,
+        "anyBlueRate": 0.14,
+        "avgBestRed": 1.38
+      },
+      {
+        "name": "freq-only",
+        "weights": {
+          "freq": 1.6,
+          "omission": 0,
+          "heat": 0.4,
+          "cooccur": 0
+        },
+        "periods": 100,
+        "redHitsPerBet": 1.115,
+        "blueHitRate": 0.07,
+        "ge4Count": 1,
+        "anyBlueRate": 0.14,
+        "avgBestRed": 1.46
+      },
+      {
+        "name": "omission-only",
+        "weights": {
+          "freq": 0,
+          "omission": 1.8,
+          "heat": 0,
+          "cooccur": 0.2
+        },
+        "periods": 100,
+        "redHitsPerBet": 1.065,
+        "blueHitRate": 0.06,
+        "ge4Count": 1,
+        "anyBlueRate": 0.12,
+        "avgBestRed": 1.43
+      },
+      {
+        "name": "mild",
+        "weights": {
+          "freq": 0.4,
+          "omission": 0.3,
+          "heat": 0.3,
+          "cooccur": 0.2
+        },
+        "periods": 100,
+        "redHitsPerBet": 1.075,
+        "blueHitRate": 0.07,
+        "ge4Count": 1,
+        "anyBlueRate": 0.14,
+        "avgBestRed": 1.48
+      }
+    ],
+    "randomBaseline": {
+      "simulated": {
+        "redHitsPerBet": 1.099,
+        "blueHitRate": 0.063,
+        "ge4Rate": 0.0056,
+        "anyBlueRate": 0.126
+      },
+      "analytic": {
+        "redHitsPerBet": 1.091,
+        "blueHitRate": 0.063,
+        "ge4Rate": 0.0049,
+        "anyBlueRate": 0.125
+      }
+    },
+    "chosenWeights": {
+      "freq": 0.815,
+      "omission": 0.545,
+      "heat": 0.676,
+      "cooccur": 0.397
+    },
+    "note": "回测为 walk-forward（逐期仅用此前数据）；权重经 softmax 平滑并向默认权重收缩 50% 以抑制过拟合。回测优于随机不代表未来有效，开奖为独立随机事件。"
+  },
+  "stats": {
+    "drawnPeriods": 0,
+    "totalBets": 0,
+    "avgRedHitsPerBet": null,
+    "ge4RedCount": 0,
+    "blueHitRate": null,
+    "anyBluePeriods": 0,
+    "randomExpect": {
+      "redHitsPerBet": 1.091,
+      "blueHitRate": 0.063,
+      "ge4RedPerBet": 0.0049,
+      "anyBlueTwoBets": 0.125
+    }
+  }
+}
