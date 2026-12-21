@@ -3,6 +3,164 @@
   "lottery": "ssq",
   "predictions": [
     {
+      "targetExpect": "2026147",
+      "targetDate": "2026-12-22",
+      "generatedAt": "2026-12-21T02:34:44.188Z",
+      "basedOnExpect": "2026146",
+      "method": "stat-ensemble-v2",
+      "weights": {
+        "freq": 0.788,
+        "omission": 0.533,
+        "heat": 0.642,
+        "cooccur": 0.393,
+        "cross": 0.185
+      },
+      "bets": [
+        {
+          "red": [
+            2,
+            10,
+            15,
+            21,
+            27,
+            30
+          ],
+          "blue": [
+            8
+          ],
+          "basis": "热号 02/10/21/30；区间 2-2-2，和值 105，奇偶 3:3；七乐彩基本号同号 02；蓝 08（近50期出现 5 次，当前遗漏 2 期）"
+        },
+        {
+          "red": [
+            1,
+            10,
+            13,
+            22,
+            27,
+            30
+          ],
+          "blue": [
+            12
+          ],
+          "basis": "热号 10/30；区间 2-2-2，和值 103，奇偶 3:3；大乐透前区同号 13，七乐彩基本号同号 01；蓝 12（近50期出现 6 次，当前遗漏 9 期）"
+        }
+      ],
+      "redTop": [
+        {
+          "num": 10,
+          "score": 1.84,
+          "recent20": 9,
+          "omission": 1,
+          "cross": -0.53
+        },
+        {
+          "num": 30,
+          "score": 1.61,
+          "recent20": 6,
+          "omission": 2,
+          "cross": -1.27
+        },
+        {
+          "num": 2,
+          "score": 0.52,
+          "recent20": 6,
+          "omission": 0,
+          "cross": 1.86
+        },
+        {
+          "num": 27,
+          "score": 0.36,
+          "recent20": 5,
+          "omission": 2,
+          "cross": -0.22
+        },
+        {
+          "num": 21,
+          "score": 0.31,
+          "recent20": 6,
+          "omission": 3,
+          "cross": -0.87
+        },
+        {
+          "num": 32,
+          "score": 0.26,
+          "recent20": 6,
+          "omission": 1,
+          "cross": -0.42
+        },
+        {
+          "num": 22,
+          "score": 0.22,
+          "recent20": 4,
+          "omission": 1,
+          "cross": -1.38
+        },
+        {
+          "num": 5,
+          "score": 0.17,
+          "recent20": 4,
+          "omission": 4,
+          "cross": 0.64
+        },
+        {
+          "num": 16,
+          "score": 0.17,
+          "recent20": 4,
+          "omission": 7,
+          "cross": 0.13
+        },
+        {
+          "num": 13,
+          "score": 0.12,
+          "recent20": 4,
+          "omission": 0,
+          "cross": 0.92
+        }
+      ],
+      "blueTop": [
+        {
+          "num": 8,
+          "score": 1.04,
+          "recent50": 5,
+          "omission": 2
+        },
+        {
+          "num": 11,
+          "score": 0.69,
+          "recent50": 5,
+          "omission": 14
+        },
+        {
+          "num": 12,
+          "score": 0.59,
+          "recent50": 6,
+          "omission": 9
+        },
+        {
+          "num": 2,
+          "score": 0.41,
+          "recent50": 5,
+          "omission": 6
+        },
+        {
+          "num": 5,
+          "score": 0.18,
+          "recent50": 3,
+          "omission": 10
+        },
+        {
+          "num": 4,
+          "score": 0.09,
+          "recent50": 4,
+          "omission": 27
+        }
+      ],
+      "status": "pending",
+      "actual": null,
+      "hits": null,
+      "note": ""
+    },
+    {
       "targetExpect": "2026146",
       "targetDate": "2026-12-20",
       "generatedAt": "2026-12-19T13:05:41.072Z",
@@ -144,30 +302,52 @@
           "omission": 9
         }
       ],
-      "status": "pending",
-      "actual": null,
-      "hits": null,
+      "status": "drawn",
+      "actual": {
+        "date": "2026-12-20",
+        "red": [
+          2,
+          11,
+          13,
+          15,
+          25,
+          31
+        ],
+        "blue": [
+          14
+        ]
+      },
+      "hits": [
+        {
+          "red": 0,
+          "blue": 0
+        },
+        {
+          "red": 2,
+          "blue": 0
+        }
+      ],
       "note": "数据更新后重新生成（--force）"
     }
   ],
-  "updatedAt": "2026-12-19T13:36:58.040Z",
+  "updatedAt": "2026-12-21T02:34:44.188Z",
   "latestDraw": {
-    "expect": "2026145",
-    "date": "2026-12-17",
+    "expect": "2026146",
+    "date": "2026-12-20",
     "red": [
-      4,
-      9,
-      10,
-      14,
-      22,
-      32
+      2,
+      11,
+      13,
+      15,
+      25,
+      31
     ],
     "blue": [
-      10
+      14
     ]
   },
-  "nextExpect": "2026146",
-  "nextDate": "2026-12-20",
+  "nextExpect": "2026147",
+  "nextDate": "2026-12-22",
   "sources": [
     "huiniao",
     "2xc"
@@ -176,17 +356,17 @@
     "version": "stat-ensemble-v2",
     "description": "多窗口频率(z分数)+遗漏+近期热度(指数衰减)+跨彩种同号(大乐透前区/七乐彩基本号衰减出现)给红/蓝球打分，共现与区间/奇偶/大小/和值分布约束筛选组合；权重由最近100期 walk-forward 回测平滑选优，跨彩种权重含正/负/零方案由回测决定。开奖为独立随机事件，本预测不承诺命中。",
     "weights": {
-      "freq": 0.807,
-      "omission": 0.518,
-      "heat": 0.66,
-      "cooccur": 0.397,
-      "cross": 0.168
+      "freq": 0.788,
+      "omission": 0.533,
+      "heat": 0.642,
+      "cooccur": 0.393,
+      "cross": 0.185
     }
   },
   "backtest": {
     "periods": 100,
-    "fromExpect": "2026046",
-    "toExpect": "2026145",
+    "fromExpect": "2026047",
+    "toExpect": "2026146",
     "schemes": [
       {
         "name": "balanced",
@@ -198,11 +378,11 @@
           "cross": 0
         },
         "periods": 100,
-        "redHitsPerBet": 1.095,
+        "redHitsPerBet": 1.08,
         "blueHitRate": 0.055,
         "ge4Count": 3,
         "anyBlueRate": 0.11,
-        "avgBestRed": 1.44
+        "avgBestRed": 1.42
       },
       {
         "name": "hot-trend",
@@ -214,11 +394,11 @@
           "cross": 0
         },
         "periods": 100,
-        "redHitsPerBet": 1.165,
+        "redHitsPerBet": 1.145,
         "blueHitRate": 0.07,
         "ge4Count": 0,
         "anyBlueRate": 0.14,
-        "avgBestRed": 1.5
+        "avgBestRed": 1.47
       },
       {
         "name": "cold-rebound",
@@ -230,11 +410,11 @@
           "cross": 0
         },
         "periods": 100,
-        "redHitsPerBet": 1.04,
+        "redHitsPerBet": 1.06,
         "blueHitRate": 0.07,
         "ge4Count": 2,
         "anyBlueRate": 0.14,
-        "avgBestRed": 1.38
+        "avgBestRed": 1.4
       },
       {
         "name": "freq-only",
@@ -246,11 +426,11 @@
           "cross": 0
         },
         "periods": 100,
-        "redHitsPerBet": 1.115,
+        "redHitsPerBet": 1.1,
         "blueHitRate": 0.07,
         "ge4Count": 1,
         "anyBlueRate": 0.14,
-        "avgBestRed": 1.46
+        "avgBestRed": 1.45
       },
       {
         "name": "omission-only",
@@ -262,11 +442,11 @@
           "cross": 0
         },
         "periods": 100,
-        "redHitsPerBet": 1.065,
+        "redHitsPerBet": 1.085,
         "blueHitRate": 0.06,
         "ge4Count": 1,
         "anyBlueRate": 0.12,
-        "avgBestRed": 1.43
+        "avgBestRed": 1.45
       },
       {
         "name": "mild",
@@ -278,11 +458,11 @@
           "cross": 0
         },
         "periods": 100,
-        "redHitsPerBet": 1.075,
+        "redHitsPerBet": 1.06,
         "blueHitRate": 0.07,
         "ge4Count": 1,
         "anyBlueRate": 0.14,
-        "avgBestRed": 1.48
+        "avgBestRed": 1.47
       },
       {
         "name": "cross-follow",
@@ -294,11 +474,11 @@
           "cross": 0.8
         },
         "periods": 100,
-        "redHitsPerBet": 1.18,
+        "redHitsPerBet": 1.185,
         "blueHitRate": 0.075,
         "ge4Count": 3,
         "anyBlueRate": 0.15,
-        "avgBestRed": 1.55
+        "avgBestRed": 1.56
       },
       {
         "name": "cross-avoid",
@@ -310,11 +490,11 @@
           "cross": -0.8
         },
         "periods": 100,
-        "redHitsPerBet": 1.025,
+        "redHitsPerBet": 1.015,
         "blueHitRate": 0.065,
         "ge4Count": 0,
         "anyBlueRate": 0.13,
-        "avgBestRed": 1.38
+        "avgBestRed": 1.37
       },
       {
         "name": "cross-only",
@@ -326,19 +506,19 @@
           "cross": 1.6
         },
         "periods": 100,
-        "redHitsPerBet": 1.145,
+        "redHitsPerBet": 1.165,
         "blueHitRate": 0.095,
-        "ge4Count": 1,
+        "ge4Count": 2,
         "anyBlueRate": 0.19,
-        "avgBestRed": 1.48
+        "avgBestRed": 1.51
       }
     ],
     "randomBaseline": {
       "simulated": {
-        "redHitsPerBet": 1.099,
-        "blueHitRate": 0.063,
-        "ge4Rate": 0.0056,
-        "anyBlueRate": 0.126
+        "redHitsPerBet": 1.09,
+        "blueHitRate": 0.065,
+        "ge4Rate": 0.005,
+        "anyBlueRate": 0.129
       },
       "analytic": {
         "redHitsPerBet": 1.091,
@@ -348,20 +528,20 @@
       }
     },
     "chosenWeights": {
-      "freq": 0.807,
-      "omission": 0.518,
-      "heat": 0.66,
-      "cooccur": 0.397,
-      "cross": 0.168
+      "freq": 0.788,
+      "omission": 0.533,
+      "heat": 0.642,
+      "cooccur": 0.393,
+      "cross": 0.185
     },
     "note": "回测为 walk-forward（逐期仅用此前数据）；权重经 softmax 平滑并向默认权重收缩 50% 以抑制过拟合。回测优于随机不代表未来有效，开奖为独立随机事件。"
   },
   "stats": {
-    "drawnPeriods": 0,
-    "totalBets": 0,
-    "avgRedHitsPerBet": null,
+    "drawnPeriods": 1,
+    "totalBets": 2,
+    "avgRedHitsPerBet": 1,
     "ge4RedCount": 0,
-    "blueHitRate": null,
+    "blueHitRate": 0,
     "anyBluePeriods": 0,
     "randomExpect": {
       "redHitsPerBet": 1.091,
@@ -382,7 +562,7 @@
       "qlc": {
         "label": "七乐彩基本号",
         "periods": 300,
-        "overlapMean": 1.263,
+        "overlapMean": 1.26,
         "randomExpected": 1.273
       }
     },
